@@ -3,7 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kamla Ashirwad · Live Cloud ERP (Firebase Connected)</title>
+<meta name="theme-color" content="#1e3a8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kamla Ashirwad ERP">
+<link id="pwaManifestLink" rel="manifest">
+<link id="pwaIconLink" rel="icon" type="image/svg+xml">
+<link id="pwaAppleIcon" rel="apple-touch-icon">
+<title>Kamla Ashirwad · Live Cloud App (PWA)</title>
 <style>
 :root{
   --bg:#f1f5f9;
@@ -196,6 +203,7 @@ tr.flat-row-complete:hover td{background:#bbf7d0!important}
       </label>
       <div id="loginErr" class="login-err"></div>
       <button type="submit" id="btnLoginSubmit" class="primary" style="padding:.65rem;font-size:.95rem">Secure Login →</button>
+      <button type="button" id="btnInstallLogin" class="success" style="padding:.55rem;font-size:.88rem">📲 Install App on Phone / PC</button>
     </form>
     <div class="demo-box" style="margin-top:.75rem;background:#eff6ff;border-color:#bfdbfe">
       <strong>Employee App Mode:</strong> Enter an employee's Login ID &amp; Password to open their dedicated workspace, or use <code>?emp=login_id</code> in the URL for quick employee sign-in.
@@ -221,6 +229,7 @@ tr.flat-row-complete:hover td{background:#bbf7d0!important}
         <span id="activeUserName">Admin</span>
         <span id="activeUserRole" class="role-tag">ADMIN</span>
       </div>
+      <button type="button" id="btnInstallHeader" style="background:#16a34a;border-color:#15803d">📲 Install App</button>
       <button type="button" id="btnQuickSync">Load 72 Default Flats (If Empty)</button>
       <button type="button" id="btnChangeMyPass">Change Password</button>
       <button type="button" id="btnLogout" style="background:#dc2626;border-color:#dc2626">Logout</button>
@@ -2888,7 +2897,85 @@ $('btnCloudPullNow')?.addEventListener('click', () => cloudPull(false));
   restartCloudLoop();
 })();
 
+
+// PWA APP ICON, MANIFEST & INSTALL PROMPT
+(function setupPWA() {
+  const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient></defs>
+    <rect width="512" height="512" rx="108" fill="url(#g)"/>
+    <rect x="44" y="44" width="424" height="424" rx="84" fill="none" stroke="#f59e0b" stroke-width="14"/>
+    <text x="256" y="275" font-family="system-ui,sans-serif" font-size="185" font-weight="900" fill="#ffffff" text-anchor="middle">KA</text>
+    <text x="256" y="375" font-family="system-ui,sans-serif" font-size="46" font-weight="800" fill="#fbbf24" text-anchor="middle">ERP PRO</text>
+  </svg>`;
+  const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+  if ($('pwaIconLink')) $('pwaIconLink').href = iconDataUrl;
+  if ($('pwaAppleIcon')) $('pwaAppleIcon').href = iconDataUrl;
+
+  const params = new URLSearchParams(window.location.search);
+  const emp = (params.get('emp') || '').trim();
+  const appName = emp ? `Kamla Ashirwad (${emp})` : 'Kamla Ashirwad ERP';
+  const manifest = {
+    name: appName,
+    short_name: emp ? `KA · ${emp}` : 'Kamla Ashirwad',
+    start_url: window.location.href,
+    display: 'standalone',
+    background_color: '#0f172a',
+    theme_color: '#1e3a8a',
+    icons: [
+      { src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+      { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+    ]
+  };
+  try {
+    const mBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+    if ($('pwaManifestLink')) $('pwaManifestLink').href = URL.createObjectURL(mBlob);
+  } catch (_) {}
+
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+  });
+
+  async function triggerInstall() {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+    } else {
+      if ($('installModal')) $('installModal').hidden = false;
+    }
+  }
+
+  $('btnInstallLogin')?.addEventListener('click', triggerInstall);
+  $('btnInstallHeader')?.addEventListener('click', triggerInstall);
+  $('closeInstallModal')?.addEventListener('click', () => { $('installModal').hidden = true; });
+})();
+
 })();
 </script>
+<!-- INSTALL APP MODAL -->
+<div id="installModal" class="modal-backdrop" hidden>
+  <div class="modal" style="max-width:480px">
+    <div class="modal-head">
+      <h3>📲 Install Kamla Ashirwad App</h3>
+      <button type="button" class="sm" id="closeInstallModal">✕</button>
+    </div>
+    <div style="font-size:.9rem;line-height:1.55">
+      <p><strong>Android (Chrome):</strong><br>
+      1. Upar right corner mein <strong>⋮ (3 dots)</strong> dabayein.<br>
+      2. <strong>"Add to Home screen"</strong> ya <strong>"Install app"</strong> par click karein.<br>
+      3. Home screen par <strong>Kamla Ashirwad</strong> ka asli app icon ban jayega!</p>
+      <p><strong>iPhone / iPad (Safari):</strong><br>
+      1. Neeche <strong>Share (↑)</strong> icon dabayein.<br>
+      2. <strong>"Add to Home Screen"</strong> chunein aur <strong>Add</strong> dabayein.</p>
+      <p><strong>Windows / Mac (Chrome / Edge):</strong><br>
+      Address bar ke right side mein <strong>Install (⊕ / 💻)</strong> icon par click karein.</p>
+      <div style="background:#eff6ff;border:1px solid #bfdbfe;padding:.65rem;border-radius:8px;font-size:.82rem;margin-top:.5rem">
+        <strong>Employee Specific App:</strong> Pehle employee ka link (<code>?emp=login_id</code>) kholein aur phir Install karein—har employee ka app seedha uski ID se khulega!
+      </div>
+    </div>
+  </div>
+</div>
 </body>
 </html>
